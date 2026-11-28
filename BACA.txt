@@ -1,0 +1,114 @@
+=====================================================
+  BOT TELEGRAM ORDER NOMOR OTP + DEPOSIT QRIS DIPAY
+=====================================================
+
+FITUR
+- Beli nomor OTP dengan tombol: pilih server, lalu negara, lalu layanan.
+- Pencarian: ketik nama negara / layanan langsung di chat (contoh: whatsapp),
+  atau /cari whatsapp
+- Harga jual = harga web OTP + untung tetap (markup) dari setting.js
+- OTP masuk dikirim otomatis ke chat pembeli
+- Cek OTP, Batalkan (saldo kembali otomatis), Resend OTP, Minta Kode (server 8)
+- Favorit: simpan sampai 10 layanan, beli ulang sekali tekan (harga terbaru dicek dulu)
+- Beli Lagi: setelah order selesai, tombol "Beli Lagi" langsung memesan layanan yang sama
+- Deposit saldo lewat QRIS Dipay. Saldo masuk otomatis setelah dibayar.
+- Saldo & riwayat order/deposit, daftar order aktif
+- Panel pemilik: saldo web OTP, statistik 24 jam, omzet, untung
+- Perintah pemilik:
+    /addsaldo ID NOMINAL      tambah saldo pengguna
+    /kurangsaldo ID NOMINAL   kurangi saldo pengguna
+    /cekuser ID               lihat data pengguna
+    /bc PESAN                 kirim pesan ke semua pengguna
+    /maintenance on PESAN     tutup order sementara (deposit & cek OTP tetap jalan)
+    /maintenance off          buka order lagi
+    /backup                   kirim file data sekarang
+  Peringatan saldo web OTP menipis & backup harian otomatis dikirim ke pemilik
+  (atur peringatanSaldoWeb dan backup.jam di setting.js).
+  ID pengguna terlihat di menu "Saldo & Riwayat" milik pengguna.
+
+SYARAT
+- Node.js versi 20 atau lebih baru
+- Bot Telegram (buat lewat @BotFather, salin tokennya)
+- Akun web OTP (www.ditznesia.com) dengan saldo, dan API key-nya
+- Akun merchant Dipay (www.dipayuk.com) dan API key-nya
+
+-----------------------------------------------------
+1. ISI setting.js
+-----------------------------------------------------
+Buka setting.js, isi semua yang bertanda ISI_ :
+- telegram.token  : token dari @BotFather
+- owners          : ID Telegram Anda (cek lewat @userinfobot)
+- otp.apikey      : API key web OTP
+- dipay.apikey    : API key Dipay (menu Integrasi & Akun)
+- markup          : untung per nomor, contoh 500 = +Rp500
+- servers         : aktif:true/false untuk menampilkan/menyembunyikan server
+
+Catatan:
+- Bot ini memakai saldo akun web OTP Anda sebagai modal. Pastikan saldo web OTP cukup.
+  Bila saldo web OTP habis, order pembeli ditolak (saldo pembeli tidak terpotong)
+  dan pemilik mendapat pesan peringatan.
+- Uang deposit pembeli masuk ke saldo merchant Dipay Anda.
+- Jangan bagikan setting.js ke siapa pun karena berisi API key.
+
+-----------------------------------------------------
+2A. MENJALANKAN DI PANEL PTERODACTYL
+-----------------------------------------------------
+1. Buat server dengan egg Node.js (versi 20 ke atas).
+2. Buka File Manager, upload semua file bot ini (atau zip lalu Unarchive).
+   Pastikan index.js dan package.json ada di folder utama (/home/container).
+3. Edit setting.js (langkah 1).
+4. Di menu Startup:
+   - Main file / JS file : index.js
+   - Bila ada kolom "Additional node packages" kosongkan saja.
+5. Klik Start. Panel otomatis menjalankan npm install.
+   Bila tidak, buka Console lalu jalankan: npm install
+6. Muncul tulisan "[Telegram] bot @namabot berjalan" artinya bot aktif.
+
+-----------------------------------------------------
+2B. MENJALANKAN DI TERMUX (ANDROID)
+-----------------------------------------------------
+1. Install Termux dari F-Droid / GitHub (bukan Play Store).
+2. Jalankan:
+     pkg update && pkg upgrade -y
+     pkg install nodejs-lts unzip -y
+     termux-setup-storage
+3. Salin zip bot ke folder Download HP, lalu:
+     cd ~
+     unzip /sdcard/Download/bot-otp-telegram.zip -d bot-otp-telegram
+     cd bot-otp-telegram
+4. Edit setting: nano setting.js   (simpan: CTRL+O, Enter, keluar: CTRL+X)
+5. Install & jalankan:
+     npm install
+     npm start
+6. Agar tidak mati saat layar mati: tarik notifikasi Termux, pilih "Acquire wakelock".
+   Supaya hidup terus di latar belakang, bisa pakai:
+     npm install -g pm2
+     pm2 start index.js --name bot-tg
+     pm2 save
+
+-----------------------------------------------------
+3. CARA PAKAI (PEMBELI)
+-----------------------------------------------------
+- /start         menu utama
+- /cari nama     cari layanan
+- /favorit       layanan favorit
+- /saldo         saldo & riwayat
+- /deposit 25000 deposit nominal tertentu
+- /help          bantuan
+
+-----------------------------------------------------
+DATA & CADANGAN
+-----------------------------------------------------
+- Semua data pengguna, saldo, order, deposit tersimpan di data/database.json
+- Backup juga dikirim otomatis tiap hari ke chat pemilik. Untuk memulihkan:
+  matikan bot, ganti data/database.json dengan file backup, jalankan lagi.
+- Backup file ini secara berkala. JANGAN dihapus saat update script.
+- Jalankan bot hanya di SATU tempat. Bila jalan di 2 tempat sekaligus,
+  muncul pesan "bot ini sedang dijalankan di tempat lain".
+
+MASALAH UMUM
+- "Token bot Telegram belum benar"  : periksa telegram.token
+- "[web OTP] gagal terhubung"        : periksa otp.apikey / otp.baseUrl
+- "[Dipay] gagal terhubung"          : periksa dipay.apikey / dipay.baseUrl
+- Deposit tidak masuk                : pastikan pembeli membayar TEPAT sesuai total
+                                       (termasuk kode unik) sebelum kadaluarsa.
